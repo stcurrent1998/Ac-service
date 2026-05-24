@@ -817,6 +817,62 @@ body {
 }
 
 /* =========================================
+   LOADING OVERLAY
+   ========================================= */
+#loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15,30,60,.7);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9000;
+}
+
+.loading-box {
+  background: white;
+  border-radius: var(--radius-xl);
+  padding: 44px 52px;
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+  min-width: 240px;
+}
+
+.loading-spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid var(--color-primary-light);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin .75s linear infinite;
+  margin: 0 auto var(--space-5);
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-text {
+  font-size: var(--font-size-md);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-2);
+}
+
+.loading-sub { font-size: var(--font-size-sm); color: var(--color-text-muted); }
+
+/* Extra badge colours for dynamic service types */
+.badge-purple { background: #7B1FA2; }
+.badge-teal   { background: #00838F; }
+
+/* Disabled select styling */
+.form-select:disabled {
+  background-color: var(--color-bg);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* =========================================
    PRINT STYLES
    ========================================= */
 .print-section { display: none; }
