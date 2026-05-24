@@ -3,7 +3,8 @@
 /* ============================================================
    CONFIG
    ============================================================ */
-const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRGAOyfulR-Gz4j0iOyxZ_7OeloUetZ2vi03dD6J2T5eHv7I-o-n7Qd85gYGfCkkUrRVZlGNjO6N1y9/pub?output=csv';
+const CSV_URL    = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRGAOyfulR-Gz4j0iOyxZ_7OeloUetZ2vi03dD6J2T5eHv7I-o-n7Qd85gYGfCkkUrRVZlGNjO6N1y9/pub?output=csv';
+const CORS_PROXY = 'https://corsproxy.io/?url=';
 
 /* ============================================================
    DATA — replaced at runtime from CSV
@@ -50,16 +51,39 @@ document.addEventListener('DOMContentLoaded', async () => {
 /* ============================================================
    CSV — FETCH & PARSE
    ============================================================ */
+
+// Fetch with hard timeout (ms). Throws on timeout, non-ok, or network error.
+function timedFetch(url, ms = 8000) {
+  const ctrl = new AbortController();
+  const id   = setTimeout(() => ctrl.abort(), ms);
+  return fetch(url, { cache: 'no-cache', credentials: 'omit', signal: ctrl.signal })
+    .finally(() => clearTimeout(id));
+}
+
+// Strategy 1 → direct; Strategy 2 → corsproxy.io (handles Google Sheets CORS redirect)
+async function fetchCSVText() {
+  try {
+    const r = await timedFetch(CSV_URL);
+    if (r.ok) { console.log('[AC] CSV loaded directly ✓'); return await r.text(); }
+  } catch (e) {
+    console.warn('[AC] Direct fetch failed:', e.message);
+  }
+
+  console.log('[AC] Trying CORS proxy…');
+  const r = await timedFetch(CORS_PROXY + encodeURIComponent(CSV_URL));
+  if (!r.ok) throw new Error(`proxy HTTP ${r.status}`);
+  console.log('[AC] CSV loaded via proxy ✓');
+  return r.text();
+}
+
 async function loadCSV() {
   try {
-    const res = await fetch(CSV_URL, { cache: 'no-cache' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const text = await res.text();
+    const text = await fetchCSVText();
     parseCSV(text);
   } catch (err) {
-    console.warn('[AC] CSV load failed — using built-in defaults:', err.message);
+    console.error('[AC] All fetch strategies failed:', err.message);
     applyDefaultPricing();
-    toast('ไม่สามารถโหลดข้อมูลจาก Google Sheets ใช้ข้อมูลสำรองแทน', 'info');
+    toast('ใช้ข้อมูลราคาสำรอง (ไม่สามารถเชื่อมต่อ Google Sheets)', 'info');
   }
   assignBadges();
 }
