@@ -22,7 +22,16 @@
             <span class="logo-sub">CoolCare Air Service</span>
           </div>
         </div>
-        <div class="header-pill">ระบบรับจองบริการ</div>
+        <div class="header-right">
+          <div class="header-pill">ระบบรับจองบริการ</div>
+          <div class="header-refresh">
+            <span id="refresh-time" class="refresh-time"></span>
+            <button id="btn-refresh" class="btn-refresh" onclick="refreshData(true)"
+                    title="โหลดข้อมูลราคาล่าสุดจาก Google Sheets">
+              <span class="refresh-icon">↺</span> รีเฟรช
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </header>

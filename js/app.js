@@ -3,8 +3,9 @@
 /* ============================================================
    CONFIG
    ============================================================ */
-const CSV_URL    = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRGAOyfulR-Gz4j0iOyxZ_7OeloUetZ2vi03dD6J2T5eHv7I-o-n7Qd85gYGfCkkUrRVZlGNjO6N1y9/pub?output=csv';
-const CORS_PROXY = 'https://corsproxy.io/?url=';
+const CSV_URL             = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRGAOyfulR-Gz4j0iOyxZ_7OeloUetZ2vi03dD6J2T5eHv7I-o-n7Qd85gYGfCkkUrRVZlGNjO6N1y9/pub?output=csv';
+const CORS_PROXY          = 'https://corsproxy.io/?url=';
+const REFRESH_INTERVAL_MS = 5 * 60 * 1000;  // auto-refresh every 5 minutes
 
 /* ============================================================
    DATA — replaced at runtime from CSV
@@ -30,7 +31,8 @@ const state = {
   items: [],
   distanceIndex: null,
 };
-let activeBooking = null;
+let activeBooking  = null;
+let lastRefreshed  = null;
 
 /* ============================================================
    INIT
@@ -41,11 +43,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   showLoading(false);
 
   setDateMin();
-  renderTypeDropdown();   // populates <select> + binds size-update listener
+  renderTypeDropdown();
   bindPricePreview();
   renderDistanceGrid();
   renderItems();
   renderSummary();
+
+  // Auto-refresh in background — silently updates pricing every 5 minutes
+  setInterval(() => refreshData(false), REFRESH_INTERVAL_MS);
 });
 
 /* ============================================================
@@ -80,12 +85,95 @@ async function loadCSV() {
   try {
     const text = await fetchCSVText();
     parseCSV(text);
+    lastRefreshed = new Date();
   } catch (err) {
     console.error('[AC] All fetch strategies failed:', err.message);
     applyDefaultPricing();
     toast('ใช้ข้อมูลราคาสำรอง (ไม่สามารถเชื่อมต่อ Google Sheets)', 'info');
   }
   assignBadges();
+  updateRefreshTimestamp();
+}
+
+/* ============================================================
+   LIVE REFRESH
+   ============================================================ */
+async function refreshData(isManual = false) {
+  const btn = document.getElementById('btn-refresh');
+  btn?.classList.add('spinning');
+
+  try {
+    const text         = await fetchCSVText();
+    const snapBefore   = JSON.stringify(PRICING) + JSON.stringify(DISTANCE_OPTIONS);
+
+    parseCSV(text);
+    assignBadges();
+
+    const changed = (JSON.stringify(PRICING) + JSON.stringify(DISTANCE_OPTIONS)) !== snapBefore;
+
+    // Re-render dropdowns preserving the user's current selection
+    const prevType = document.getElementById('select-type').value;
+    const prevSize = document.getElementById('select-size').value;
+    renderTypeDropdown();
+    if (prevType && PRICING[prevType]) {
+      document.getElementById('select-type').value = prevType;
+      updateSizeDropdown(prevType);
+      if (prevSize && PRICING[prevType][prevSize]) {
+        document.getElementById('select-size').value = prevSize;
+      }
+    }
+
+    // Re-render distance grid preserving selection
+    renderDistanceGrid();
+
+    // Recalculate cart if prices changed
+    if (changed) recalcExistingItems();
+
+    renderItems();
+    renderSummary();
+
+    lastRefreshed = new Date();
+    updateRefreshTimestamp();
+
+    if (isManual) {
+      toast(changed ? '✓ อัปเดตข้อมูลราคาจาก Google Sheets สำเร็จ' : '✓ ข้อมูลเป็นปัจจุบันแล้ว', 'success');
+    } else if (changed) {
+      toast('ข้อมูลราคาอัปเดตจาก Google Sheets แล้ว', 'info');
+    }
+  } catch (err) {
+    console.warn('[AC] Refresh failed:', err.message);
+    if (isManual) toast('ไม่สามารถเชื่อมต่อ Google Sheets ได้ในขณะนี้', 'error');
+  } finally {
+    btn?.classList.remove('spinning');
+  }
+}
+
+// Remove cart items whose service/size no longer exists; update prices that changed
+function recalcExistingItems() {
+  let priceChanged = false;
+  const before = state.items.length;
+
+  state.items = state.items.filter(item => {
+    const newPrice = PRICING[item.type]?.[item.size];
+    if (newPrice == null) return false;           // service removed from sheet
+    if (newPrice !== item.unitPrice) {
+      item.unitPrice = newPrice;
+      priceChanged = true;
+    }
+    return true;
+  });
+
+  const removed = before - state.items.length;
+  if (removed)      toast(`ลบ ${removed} รายการที่ไม่มีในระบบแล้ว`, 'info');
+  if (priceChanged) toast('ราคาในตะกร้าถูกอัปเดตตามข้อมูลใหม่', 'info');
+}
+
+function updateRefreshTimestamp() {
+  const el = document.getElementById('refresh-time');
+  if (!el || !lastRefreshed) return;
+  const h = String(lastRefreshed.getHours()).padStart(2, '0');
+  const m = String(lastRefreshed.getMinutes()).padStart(2, '0');
+  el.textContent = `อัปเดต ${h}:${m} น.`;
 }
 
 function parseCSV(rawText) {
@@ -218,7 +306,11 @@ function renderTypeDropdown() {
   const sel = document.getElementById('select-type');
   sel.innerHTML = `<option value="">-- เลือกบริการ --</option>` +
     Object.keys(PRICING).map(t => `<option value="${esc(t)}">${t}</option>`).join('');
-  sel.addEventListener('change', () => updateSizeDropdown(sel.value));
+  // Bind change → size-update only once; subsequent calls (refresh) reuse the same listener
+  if (!sel._bound) {
+    sel.addEventListener('change', () => updateSizeDropdown(sel.value));
+    sel._bound = true;
+  }
   updateSizeDropdown('');
 }
 
@@ -238,6 +330,7 @@ function updateSizeDropdown(type) {
 }
 
 function renderDistanceGrid() {
+  const prevIdx = state.distanceIndex;
   state.distanceIndex = null;
   const grid = document.getElementById('distance-grid');
   grid.innerHTML = DISTANCE_OPTIONS.map((opt, i) => `
@@ -246,6 +339,11 @@ function renderDistanceGrid() {
       <div class="distance-fee">${opt.fee === 0 ? 'ฟรี' : '+฿ ' + fmt(opt.fee)}</div>
     </div>
   `).join('');
+  // Restore previous selection if it's still a valid index
+  if (prevIdx !== null && prevIdx < DISTANCE_OPTIONS.length) {
+    state.distanceIndex = prevIdx;
+    document.querySelectorAll('.distance-option')[prevIdx]?.classList.add('selected');
+  }
 }
 
 /* ============================================================
