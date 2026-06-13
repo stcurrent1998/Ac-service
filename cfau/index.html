@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CFAU Performance Analysis — Can't Find Ask Us</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header class="app-header">
+  <h1>📊 CFAU Performance Analysis</h1>
+  <p>วิเคราะห์ Can't Find Ask Us / E-Ordering Performance (Central &amp; Robinson) — ประมวลผลในเบราว์เซอร์ทั้งหมด ไฟล์ไม่ถูกอัปโหลดไปที่ใด</p>
+</header>
+
+<main>
+
+  <!-- STEP 1: Upload -->
+  <section id="upload-card" class="card">
+    <h2><span class="step-badge">1</span> 📤 อัปโหลดไฟล์ CFAU Performance (.xlsx)</h2>
+    <div id="dropzone" class="dropzone">
+      <div class="dropzone-icon">📁</div>
+      <p>ลากไฟล์มาวางที่นี่ หรือ</p>
+      <label class="btn btn-primary">เลือกไฟล์
+        <input type="file" id="file-input" accept=".xlsx,.xlsm" hidden>
+      </label>
+    </div>
+    <div id="file-info" class="hidden">
+      <div id="file-meta" class="file-meta"></div>
+      <div class="sheet-chip-label">Sheet ที่พบในไฟล์:</div>
+      <div id="sheet-chips" class="chips"></div>
+      <div id="file-warnings"></div>
+    </div>
+  </section>
+
+  <!-- STEP 2: Mode -->
+  <section id="mode-section" class="card hidden">
+    <h2><span class="step-badge">2</span> 🎯 เลือกโหมดวิเคราะห์</h2>
+    <div id="mode-grid" class="mode-grid"></div>
+  </section>
+
+  <!-- STEP 3: Options -->
+  <section id="options-section" class="card hidden">
+    <h2><span class="step-badge">3</span> ⚙️ ตั้งค่าการวิเคราะห์</h2>
+    <div id="options-body" class="options-row"></div>
+    <button id="analyze-btn" class="btn btn-accent">📊 Analyze</button>
+  </section>
+
+  <!-- STEP 4: Results -->
+  <section id="results-section" class="card hidden">
+    <div class="results-head">
+      <h2 id="results-title"></h2>
+      <div class="export-btns">
+        <button id="export-xlsx" class="btn btn-ghost">💾 Excel</button>
+        <button id="export-pptx" class="btn btn-ghost">📽️ PowerPoint</button>
+      </div>
+    </div>
+    <div id="chart-wrap" class="chart-wrap hidden"><canvas id="chart"></canvas></div>
+    <div id="results-body"></div>
+  </section>
+
+</main>
+
+<footer class="app-footer">CFAU Performance Analysis Tool · ข้อมูลทั้งหมดประมวลผลบนเครื่องของคุณ</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/bundles/pptxgen.bundle.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
