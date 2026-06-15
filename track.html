@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>เช็คสถานะพัสดุ / สถานะการสั่งซื้อ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/track.css">
+</head>
+<body>
+
+  <!-- ========= HEADER ========= -->
+  <header class="header">
+    <div class="container header-content">
+      <div class="logo">
+        <div class="logo-icon">📦</div>
+        <div class="logo-text">
+          <span class="logo-name">เช็คสถานะพัสดุ</span>
+          <span class="logo-sub">ตรวจสอบสถานะการสั่งซื้อของคุณ</span>
+        </div>
+      </div>
+      <div class="header-refresh">
+        <span id="refresh-time" class="refresh-time"></span>
+        <button id="btn-refresh" class="btn-refresh" onclick="refreshData(true)"
+                title="โหลดข้อมูลล่าสุดจาก Google Sheets">
+          <span class="refresh-icon">↺</span> รีเฟรช
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========= MAIN ========= -->
+  <main class="main">
+    <div class="container">
+
+      <!-- SEARCH CARD -->
+      <section class="search-card">
+        <h1 class="search-title">ตรวจสอบสถานะการสั่งซื้อ</h1>
+        <p class="search-desc">กรอกชื่อ Facebook ของคุณเพื่อดูรายการสินค้าและสถานะการจัดส่ง</p>
+
+        <form id="search-form" class="search-box" autocomplete="off">
+          <span class="search-input-icon">🔍</span>
+          <input
+            type="text"
+            id="fb-input"
+            class="search-input"
+            placeholder="กรอกชื่อ Facebook ของคุณ"
+            aria-label="ชื่อ Facebook">
+          <button type="submit" class="btn-search">ค้นหา</button>
+        </form>
+
+        <p class="search-hint" id="data-status">กำลังโหลดข้อมูล…</p>
+      </section>
+
+      <!-- RESULTS -->
+      <section id="results" class="results"></section>
+
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      ข้อมูลอ้างอิงจากระบบจริง • อัปเดตอัตโนมัติทุก 5 นาที
+    </div>
+  </footer>
+
+  <script src="js/track.js"></script>
+</body>
+</html>
